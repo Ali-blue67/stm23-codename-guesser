@@ -25,7 +25,7 @@ window.STM23_CONFIG = {
   qrImage: "assets/qr-code.png",
 
   /* Optional: your site's address, printed under the QR code. */
-  siteUrl: "",
+  siteUrl: "https://ali-blue67.github.io/stm23-codename-guesser/",
 
   /* Set to false to hide the Results tab content until the big reveal. */
   showResults: true,
