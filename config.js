@@ -99,6 +99,7 @@ window.STM23_CONFIG = {
     "Eliana Kane Samson",
     "Katsumi Shibata",
     "Roesia Mikayla Tugaon",
-    "Amir Ali Zabihi"
+    "Amir Ali Zabihi",
+    "Sir PJ"
   ]
 };

@@ -48,3 +48,4 @@ eliana-kane-samson.png                    → Eliana Kane Samson
 katsumi-shibata.png                       → Katsumi Shibata
 roesia-mikayla-tugaon.png                 → Roesia Mikayla Tugaon
 amir-ali-zabihi.png                       → Amir Ali Zabihi
+sir-pj.png                                → Sir PJ
