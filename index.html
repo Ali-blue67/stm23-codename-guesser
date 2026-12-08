@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>STM23 Secret Santa</title>
+  <meta name="description" content="Christmas party codename guessing game: match each Secret Santa codename to the classmate behind it.">
+  <meta name="theme-color" content="#1f6b45">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <script>
+    /* Set the theme before the page paints, so there's no flash. */
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem("stm23-theme"); } catch (e) {}
+      if (!t) t = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      document.documentElement.setAttribute("data-theme", t);
+    })();
+  </script>
+</head>
+<body data-tab="guess">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <canvas id="snow" aria-hidden="true"></canvas>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#guess" aria-label="STM23 Wishlist Codename, home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40"><path d="M8 13 L17 5 H34 a3 3 0 0 1 3 3 V32 a3 3 0 0 1-3 3 H17 L8 27 Z" fill="var(--berry)"/><circle cx="16" cy="20" r="3.2" fill="var(--bg)"/><path d="M22 15 H31 M22 20 H31 M22 25 H28" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-title">STM23 Secret Santa</span>
+        </span>
+      </a>
+
+      <div class="topbar-actions">
+        <div class="tabs" role="tablist" aria-label="Sections">
+          <button class="tab" role="tab" id="tab-guess" aria-controls="panel-guess" aria-selected="true">Guess</button>
+          <button class="tab" role="tab" id="tab-results" aria-controls="panel-results" aria-selected="false" tabindex="-1">Results</button>
+        </div>
+        <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark mode">
+          <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="currentColor"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></g></svg>
+        </button>
+      </div>
+    </div>
+    <div class="lights" id="lights" aria-hidden="true"></div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <!-- ============ TAB 1: GUESS ============ -->
+    <section class="panel" id="panel-guess" role="tabpanel" aria-labelledby="tab-guess">
+      <div class="hero">
+        <div class="hero-copy">
+          <h1>Sino 'yang <span class="hl">codename?</span></h1>
+          <p class="lede"> Match each Secret Santa codename to the classmate you think it belongs to.</p>
+        </div>
+        <div class="hero-tiles" id="heroTiles" aria-hidden="true"></div>
+      </div>
+
+      <ol class="how" aria-label="How to play">
+        <li>
+          <span class="how-num" aria-hidden="true">1</span>
+          <p><strong>Drag a face</strong> from the Gift Sack at the bottom of your screen onto a codename tag.</p>
+        </li>
+        <li>
+          <span class="how-num" aria-hidden="true">2</span>
+          <p><strong>Can’t find someone?</strong> Search their name in the Gift Sack.</p>
+        </li>
+        <li>
+          <span class="how-num" aria-hidden="true">3</span>
+          <p><strong>Changed your mind?</strong> Drag a face back into the sack or onto another tag.</p>
+        </li>
+      </ol>
+
+      <div class="demo-banner" id="demoBanner" hidden>
+        <strong>Demo mode:</strong> not connected to Google Sheets yet, so guesses won’t be saved. Add your Web App URL in <code>config.js</code>.
+      </div>
+
+      <div class="board-head">
+        <h2 class="board-title"><svg class="holly" viewBox="0 0 32 24" aria-hidden="true"><path d="M15 12 C11 4 4 6 2 3 C3 7 0 9 3 11 C1 13 4 16 2 19 C6 17 9 19 15 12Z" fill="#2e8b57"/><path d="M17 12 C21 4 28 6 30 3 C29 7 32 9 29 11 C31 13 28 16 30 19 C26 17 23 19 17 12Z" fill="#1f6b45"/><circle cx="14" cy="13.5" r="3" fill="#d33a3a"/><circle cx="18.5" cy="14" r="3" fill="#c8323c"/><circle cx="16.2" cy="10" r="3" fill="#e2454e"/></svg>Secret Santa codenames</h2>
+        <div class="progress" id="progress">
+          <span class="progress-label" id="progressLabel">0 of 32 tags matched</span>
+          <span class="progress-track" aria-hidden="true"><span class="progress-fill" id="progressFill"></span></span>
+        </div>
+      </div>
+
+      <ul class="tags" id="tagGrid" aria-label="Codename tags"></ul>
+
+      <div class="send-card">
+        <span class="send-bow" aria-hidden="true"><svg viewBox="0 0 48 30"><path d="M22 14 L14 28 L18 27 L20 30 L24 16Z M26 14 L34 28 L30 27 L28 30 L24 16Z" fill="#c98d14"/><path d="M24 13 C16 1 3 2 5 10 C6 17 16 17 24 13Z M24 13 C32 1 45 2 43 10 C42 17 32 17 24 13Z" fill="#f2b73f"/><path d="M24 13 C18 6 10 6 10 10 M24 13 C30 6 38 6 38 10" stroke="#c98d14" stroke-width="1.5" fill="none"/><circle cx="24" cy="13" r="4.2" fill="#c98d14"/></svg></span>
+        <div class="send-deco" aria-hidden="true">
+          <svg viewBox="0 0 120 60"><path d="M10 50 Q60 -10 110 50" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 5"/></svg>
+        </div>
+        <div class="send-actions">
+          <button class="btn btn-gold" id="submitBtn" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="18" height="12" rx="2" fill="currentColor" opacity=".25"/><rect x="2" y="6" width="20" height="5" rx="1.5" fill="currentColor"/><path d="M12 6v15" stroke="currentColor" stroke-width="2"/><path d="M12 6c-2-4-6-3-5 0M12 6c2-4 6-3 5 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            Submit my guesses
+          </button>
+          <button class="btn btn-quiet" id="clearBtn" type="button">Clear board</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ TAB 2: RESULTS ============ -->
+    <section class="panel" id="panel-results" role="tabpanel" aria-labelledby="tab-results" hidden>
+      <div class="hero hero--results">
+        <div class="hero-copy">
+          <h1> STM23 Secret Santa <span class="hl">top guesses</span></h1>
+          <p class="lede">VOTE ONCE.</p>
+        </div>
+
+        <!-- QR code: save your image as assets/qr-code.png (square) -->
+        <aside class="qr-card" aria-labelledby="qrTitle">
+          <span class="qr-bow" aria-hidden="true"><svg viewBox="0 0 48 30"><path d="M22 14 L14 28 L18 27 L20 30 L24 16Z M26 14 L34 28 L30 27 L28 30 L24 16Z" fill="#a2242d"/><path d="M24 13 C16 1 3 2 5 10 C6 17 16 17 24 13Z M24 13 C32 1 45 2 43 10 C42 17 32 17 24 13Z" fill="#d33a3a"/><path d="M24 13 C18 6 10 6 10 10 M24 13 C30 6 38 6 38 10" stroke="#a2242d" stroke-width="1.5" fill="none"/><circle cx="24" cy="13" r="4.2" fill="#a2242d"/></svg></span>
+          <h2 id="qrTitle">Scan to play</h2>
+          <div class="qr-frame" id="qrFrame">
+            <div class="qr-placeholder" id="qrPlaceholder">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 6h1v1H6zM17 6h1v1h-1zM6 17h1v1H6zM14 14h3v3h-3zM18 18h3v3h-3zM18 14h3v2h-3zM14 18h2v3h-2z" fill="currentColor"/></svg>
+              <span>Your QR code goes here</span>
+              <small>assets/qr-code.png</small>
+            </div>
+          </div>
+          <p class="qr-caption">Point your phone camera here to open the game.</p>
+          <p class="qr-url" id="qrUrl" hidden></p>
+        </aside>
+      </div>
+
+      <div class="results-bar">
+        <p class="results-meta" id="resultsMeta" aria-live="polite">Loading…</p>
+        <div class="results-tools">
+          <label class="sr-only" for="resultsSearch">Find a codename or name</label>
+          <input class="input" id="resultsSearch" type="search" placeholder="Find a codename or name…" autocomplete="off">
+          <button class="btn btn-small" id="refreshBtn" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Refresh
+          </button>
+        </div>
+      </div>
+      <div class="results-note" id="resultsNote" hidden></div>
+      <ul class="tags tags--results" id="resultsGrid" aria-label="Top guess for each codename"></ul>
+    </section>
+
+    <footer class="site-foot">
+      <svg class="foot-hills" viewBox="0 0 1200 120" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+        <path class="hill-back" d="M0 120 V70 Q150 20 320 62 T640 50 T960 58 T1200 40 V120Z"/>
+        <g class="tree-dark"><path d="M180 70 l-22 34 h44z M180 52 l-17 26 h34z"/><path d="M1010 64 l-20 32 h40z M1010 48 l-15 24 h30z"/></g>
+        <g class="tree"><path d="M250 74 l-28 42 h56z M250 52 l-22 32 h44z M250 34 l-15 22 h30z"/><path d="M930 70 l-26 40 h52z M930 50 l-20 30 h40z M930 34 l-14 20 h28z"/><path d="M600 78 l-18 28 h36z M600 62 l-13 20 h26z"/></g>
+        <path d="M250 26 l2.4 5 5.4.6-4 3.8 1 5.4-4.8-2.6-4.8 2.6 1-5.4-4-3.8 5.4-.6z" fill="#f2b73f"/>
+        <path d="M930 26 l2 4.2 4.6.5-3.4 3.2.9 4.6-4.1-2.3-4.1 2.3.9-4.6-3.4-3.2 4.6-.5z" fill="#f2b73f"/>
+        <path class="hill-front" d="M-4 124 V96 Q200 70 420 92 T820 88 T1204 84 V124Z"/>
+      </svg>
+      <p>Have a Merry Christmas &amp; and a Happy New Year, STM23! 🎄</p>
+      <small>67</small>
+    </footer>
+  </main>
+
+  <!-- ============ GIFT SACK (face tray) ============ -->
+  <aside class="sack" id="sack" data-drop="sack" aria-label="Gift Sack of faces">
+    <div class="sack-head">
+      <button class="sack-toggle" id="sackToggle" type="button" aria-expanded="true" aria-controls="sackBody">
+        <span class="sack-icon" aria-hidden="true">
+          <svg viewBox="0 0 32 32"><path d="M9 11c-4 4-6 9-5 13 1 4 5 6 12 6s11-2 12-6c1-4-1-9-5-13Z" fill="#c98a4b"/><path d="M10 11h12" stroke="#7a4b22" stroke-width="2.5" stroke-linecap="round"/><path d="M11 10 Q13 4 16 6 Q19 4 21 10" fill="#d9a066"/><circle cx="16" cy="20" r="3.5" fill="#f2b73f"/></svg>
+        </span>
+        <span class="sack-title">Gift Sack</span>
+        <span class="sack-count" id="sackCount">31 faces</span>
+        <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="sack-search">
+        <label class="sr-only" for="search">Search the Gift Sack by name</label>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        <input id="search" type="search" placeholder="Search a name…" autocomplete="off" enterkeyhint="search">
+      </div>
+    </div>
+
+    <div class="sel-bar" id="selBar" hidden>
+      <img id="selImg" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">
+      <p id="selText"></p>
+      <button class="btn btn-small btn-onsack" id="selReturn" type="button" hidden>Put back</button>
+      <button class="btn btn-small btn-onsack" id="selCancel" type="button">Cancel</button>
+    </div>
+
+    <div class="sack-body" id="sackBody">
+      <ul class="faces" id="faceList" aria-label="Faces left in the sack"></ul>
+      <p class="sack-empty" id="sackEmpty" hidden></p>
+      <div class="sack-drop-hint" aria-hidden="true">Drop here to put it back in the sack</div>
+    </div>
+  </aside>
+
+  <!-- ============ QR ZOOM ============ -->
+  <dialog class="qr-zoom" id="qrZoom" aria-labelledby="qrZoomTitle">
+    <h2 id="qrZoomTitle">Scan to play the Codename Guesser</h2>
+    <div class="qr-frame"><img id="qrZoomImg" alt="QR code that opens the STM23 Codename Guesser website" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="></div>
+    <form method="dialog"><button class="btn btn-pine" value="close">Close</button></form>
+  </dialog>
+
+  <!-- ============ SENDING OVERLAY ============ -->
+  <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="ovTitle" hidden>
+    <div class="ov-card">
+      <div class="ov-art" id="ovArt" aria-hidden="true"></div>
+      <h2 id="ovTitle">Wrapping up your guesses…</h2>
+      <p id="ovText">Checking it twice.</p>
+      <div class="ov-actions" id="ovActions"></div>
+    </div>
+  </div>
+
+  <!-- ============ CONFIRM DIALOG ============ -->
+  <dialog class="confirm" id="confirmDialog" aria-labelledby="cfTitle">
+    <form method="dialog">
+      <h2 id="cfTitle">Send with some tags empty?</h2>
+      <p id="cfText"></p>
+      <div class="cf-actions">
+        <button class="btn btn-quiet" value="cancel">Keep guessing</button>
+        <button class="btn btn-pine" value="ok">Send anyway</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="sr-only" id="live" aria-live="assertive"></div>
+
+  <script src="config.js"></script>
+  <script src="js/characters.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
