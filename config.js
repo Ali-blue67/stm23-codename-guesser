@@ -4,7 +4,7 @@
 window.STM23_CONFIG = {
   /* 1) Paste your Google Apps Script "Web app" URL here (see README.md).
         Leave it empty to run in demo mode (nothing gets saved). */
-  appsScriptUrl: "https://script.google.com/macros/s/AKfycbwRMKgG7azC50ccPuWUwS1XhDdj12UApp8E5XZ0dXX5JXezjP5PaeVx6yh_VQXw1mVFSw/exec/",
+  appsScriptUrl: "https://script.google.com/macros/s/AKfycbwRMKgG7azC50ccPuWUwS1XhDdj12UApp8E5XZ0dXX5JXezjP5PaeVx6yh_VQXw1mVFSw/exec",
 
   /* 2) Folder where the face images live. Name each file after the person,
         e.g. "faces/fritz-joaquin-abas.png" (full list in faces/README.md). */
